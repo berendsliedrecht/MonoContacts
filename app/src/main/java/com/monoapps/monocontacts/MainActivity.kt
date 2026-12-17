@@ -22,6 +22,7 @@ import com.monoapps.monocontacts.ui.ListScreen
 import com.monoapps.monocontacts.ui.MoreScreen
 import com.monoapps.monocontacts.ui.PermissionScreen
 import com.monoapps.monocontacts.ui.SearchScreen
+import com.monoapps.monocontacts.ui.systemTypography
 import com.mudita.mmd.ThemeMMD
 
 sealed interface Screen {
@@ -37,7 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val initial = initialScreen()
-        setContent { ThemeMMD { App(initial) } }
+        setContent { ThemeMMD(typography = systemTypography) { App(initial) } }
     }
 
     /** Screen requested by a VIEW or INSERT intent from another app. */

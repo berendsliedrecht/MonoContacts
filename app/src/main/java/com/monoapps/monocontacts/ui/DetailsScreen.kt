@@ -53,7 +53,9 @@ import androidx.core.content.ContextCompat
 import com.monoapps.monocontacts.ContactsViewModel
 import com.monoapps.monocontacts.R
 import com.monoapps.monocontacts.data.ContactDetails
+import com.monoapps.monocontacts.data.PhoneEntry
 import com.monoapps.monocontacts.data.phoneTypeLabel
+import com.mudita.mmd.components.bottom_sheet.ModalBottomSheetMMD
 import com.mudita.mmd.components.text.TextMMD
 import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
 
@@ -74,16 +76,45 @@ fun DetailsScreen(
 
     val context = LocalContext.current
     val number = d.phones.firstOrNull()?.number
-    fun dial() {
-        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
-    }
+    var pickingNumber by remember { mutableStateOf(false) }
+    // Held while the permission prompt is up; its result arrives later.
+    var pendingCall by remember { mutableStateOf("") }
     val callPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
+        val action = if (granted) Intent.ACTION_CALL else Intent.ACTION_DIAL
+        context.startActivity(Intent(action, Uri.parse("tel:$pendingCall")))
+    }
+    fun call(number: String) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
             context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:$number")))
         } else {
-            dial()
+            pendingCall = number
+            callPermission.launch(Manifest.permission.CALL_PHONE)
+        }
+    }
+
+    if (pickingNumber) {
+        ModalBottomSheetMMD(onDismissRequest = { pickingNumber = false }) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                d.phones.forEach { phone ->
+                    TextMMD(
+                        phoneLine(phone),
+                        fontSize = 24.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .calmClickable {
+                                pickingNumber = false
+                                call(phone.number)
+                            }
+                            .padding(vertical = 20.dp),
+                    )
+                    DashedDivider()
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 
@@ -129,10 +160,7 @@ fun DetailsScreen(
             Spacer(modifier = Modifier.height(16.dp))
             d.phones.forEach { phone ->
                 TextMMD(
-                    buildAnnotatedString {
-                        append(phoneTypeLabel(phone.type).lowercase() + "  ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(phone.number) }
-                    },
+                    phoneLine(phone),
                     fontSize = 24.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(vertical = 2.dp),
@@ -142,13 +170,7 @@ fun DetailsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(44.dp)) {
                 if (number != null) {
                     ActionButton(painterResource(R.drawable.ic_call), "Call", outlined = true) {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) ==
-                            PackageManager.PERMISSION_GRANTED
-                        ) {
-                            context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:$number")))
-                        } else {
-                            callPermission.launch(Manifest.permission.CALL_PHONE)
-                        }
+                        if (d.phones.size > 1) pickingNumber = true else call(number)
                     }
                     ActionButton(painterResource(R.drawable.ic_sms), "SMS", outlined = true) {
                         context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")))
@@ -158,6 +180,12 @@ fun DetailsScreen(
             }
         }
     }
+}
+
+/** "mobile  **0612345678**": the type in regular weight, the number bold. */
+private fun phoneLine(phone: PhoneEntry) = buildAnnotatedString {
+    append(phoneTypeLabel(phone.type).lowercase() + "  ")
+    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(phone.number) }
 }
 
 @Composable

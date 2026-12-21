@@ -144,19 +144,12 @@ fun EditScreen(
                 .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Existing phones plus one empty row to add another.
-            val phoneRows = draft.phones + PhoneEntry()
+            val phoneRows = phoneRows(draft.phones)
             phoneRows.forEachIndexed { index, phone ->
                 PhoneField(
                     phone = phone,
                     showLabel = showAll || index < phoneRows.lastIndex,
-                    onChange = { changed ->
-                        val rows = phoneRows.toMutableList()
-                        rows[index] = changed
-                        draft = draft.copy(phones = rows.filterIndexed { i, p ->
-                            i < phoneRows.lastIndex || p.number.isNotBlank()
-                        })
-                    },
+                    onChange = { draft = draft.copy(phones = withPhoneRow(draft.phones, index, it)) },
                 )
             }
 
@@ -197,6 +190,21 @@ fun EditScreen(
             Spacer(modifier = Modifier.height(40.dp))
         }
     }
+}
+
+/** Editor rows: the contact's phones, ending in one blank row for adding another. */
+internal fun phoneRows(phones: List<PhoneEntry>): List<PhoneEntry> =
+    if (phones.lastOrNull()?.number?.isBlank() == true) phones else phones + PhoneEntry()
+
+/**
+ * [phones] after the editor row at [index] changed. Untouched blank rows at
+ * the end are dropped, but one with a type picked stays, so the choice
+ * sticks while the number is still empty.
+ */
+internal fun withPhoneRow(phones: List<PhoneEntry>, index: Int, changed: PhoneEntry): List<PhoneEntry> {
+    val rows = phoneRows(phones).toMutableList()
+    rows[index] = changed
+    return rows.dropLastWhile { it == PhoneEntry() }
 }
 
 @Composable

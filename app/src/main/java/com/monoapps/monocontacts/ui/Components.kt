@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Icon
@@ -60,17 +60,17 @@ fun styledName(displayName: String) = buildAnnotatedString {
 }
 
 /**
- * The stock app's circular FAB, but outlined (white fill, black ring)
- * instead of color-filled.
+ * The stock app's FAB, but an outlined squircle (white fill, black ring)
+ * instead of a color-filled circle.
  */
 @Composable
 fun OutlinedFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(72.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(18.dp))
             .background(Color.White)
-            .border(2.dp, Color.Black, CircleShape)
+            .border(2.dp, Color.Black, RoundedCornerShape(18.dp))
             .calmClickable(onClick),
         contentAlignment = Alignment.Center,
     ) {
